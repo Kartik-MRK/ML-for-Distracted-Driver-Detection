@@ -22,18 +22,29 @@ This project aims to develop a robust machine learning model that can accurately
 
 ```
 ├── data/
-│   ├── raw/
-│   ├── processed/
-│   └── augmented/
+│   ├── raw/                    # Raw dataset files
+│   ├── processed/              # Preprocessed data
+│   └── augmented/              # Augmented training data
 ├── models/
-├── notebooks/
-├── src/
-│   ├── data_preprocessing.py
-│   ├── model_training.py
-│   ├── evaluation.py
-│   └── inference.py
-├── requirements.txt
-└── README.md
+│   ├── checkpoints/            # Training checkpoints
+│   └── final/                  # Final trained models
+├── notebooks/                  # Jupyter notebooks for experimentation
+│   ├── plots/                  # Generated visualizations
+│   └── experiments/            # Experimental notebooks
+├── scripts/                    # Utility scripts
+│   ├── setup_environment.py    # Environment setup
+│   ├── download_dataset.py     # Dataset download
+│   ├── explore_dataset.py      # Dataset exploration
+│   └── README.md              # Scripts documentation
+├── src/                        # Source code modules
+│   ├── data_preprocessing.py   # Data preprocessing utilities
+│   ├── model_training.py       # Model training pipeline
+│   ├── evaluation.py           # Model evaluation
+│   └── inference.py            # Model inference
+├── logs/                       # Training logs
+├── results/                    # Results and outputs
+├── requirements.txt            # Python dependencies
+└── README.md                   # Project documentation
 ```
 
 ## Requirements
@@ -46,9 +57,38 @@ This project aims to develop a robust machine learning model that can accurately
 - Matplotlib
 - Scikit-learn
 
-## Usage
+## Quick Start
 
-[To be updated with installation and usage instructions]
+### 1. Clone the Repository
+```bash
+git clone https://github.com/Kartik-MRK/ML-for-Distracted-Driver-Detection.git
+cd ML-for-Distracted-Driver-Detection
+```
+
+### 2. Set Up Environment
+```bash
+python scripts/setup_environment.py
+```
+
+### 3. Configure Kaggle API
+- Go to https://www.kaggle.com/account
+- Create new API token and download `kaggle.json`
+- Place it in `~/.kaggle/kaggle.json` 
+
+### 4. Download Dataset
+```bash
+python scripts/download_dataset.py
+```
+
+### 5. Explore Dataset
+```bash
+python scripts/explore_dataset.py
+```
+
+### 6. Start Development
+- Use Jupyter notebooks in `notebooks/` for experimentation
+- Implement model training in `src/model_training.py`
+- Run preprocessing with `src/data_preprocessing.py`
 
 ## Results
 
