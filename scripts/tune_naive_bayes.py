@@ -75,7 +75,7 @@ def tune_local_nb():
     nb = GaussianNB()
     grid_search = GridSearchCV(
         nb, param_grid, cv=StratifiedKFold(n_splits=5),
-        scoring='accuracy', n_jobs=5, verbose=2
+        scoring='accuracy', n_jobs=4, verbose=2
     )
     
     start_time = time.time()

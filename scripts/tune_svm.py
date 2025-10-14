@@ -64,7 +64,7 @@ def tune_local_svm():
     # --- 4. Tune the SVM ---
     print("\n🔧 Tuning SVM hyperparameters (Linear Kernel Only)...")
     param_grid = {
-        'C': [0.01, 0.1, 1, 10, 100],  # Expanded C range
+        'C': [0.01, 0.1, 1, 10],  # Expanded C range
         'kernel': ['linear']  # Only linear kernel as requested
     }
     
@@ -74,7 +74,7 @@ def tune_local_svm():
     svm = SVC(random_state=42)
     grid_search = GridSearchCV(
         svm, param_grid, cv=StratifiedKFold(n_splits=5),
-        scoring='accuracy', n_jobs=5, verbose=2
+        scoring='accuracy', n_jobs=4, verbose=2
     )
     
     start_time = time.time()

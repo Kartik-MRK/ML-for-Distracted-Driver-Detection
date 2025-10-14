@@ -64,7 +64,7 @@ def tune_local_softmax():
     # --- 4. Tune Softmax ---
     print("\n🔧 Tuning Softmax hyperparameters...")
     param_grid = {
-        'C': [0.01, 0.1, 1, 10, 100],
+        'C': [0.01, 0.1, 1, 10],
         'solver': ['liblinear', 'saga'],
         'penalty': ['l1', 'l2']  # Added L1 penalty for feature selection
     }
@@ -77,7 +77,7 @@ def tune_local_softmax():
     lr = LogisticRegression(random_state=42, max_iter=1000, multi_class='ovr')
     random_search = RandomizedSearchCV(
         lr, param_grid, cv=StratifiedKFold(n_splits=5),
-        n_iter=20, scoring='accuracy', n_jobs=5, verbose=2, random_state=42
+        n_iter=20, scoring='accuracy', n_jobs=4, verbose=2, random_state=42
     )
     
     start_time = time.time()
