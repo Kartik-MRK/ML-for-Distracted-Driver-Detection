@@ -14,57 +14,107 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 
 class EnsemblePredictor:
-    def __init__(self, models_dir="models/trained"):
+    def __init__(self):
         """
-        Initialize ensemble predictor with trained models
-        
-        Args:
-            models_dir (str): Directory containing trained model files
+        Initialize ensemble predictor with trained models from correct paths
         """
-        self.models_dir = models_dir
         self.models = {}
         self.scaler = None
         self.class_names = [f'c{i}' for i in range(10)]  # c0, c1, ..., c9
         
-    def load_models(self):
-        """Load all trained models from files"""
-        print("Loading trained models...")
-        
-        # Load traditional ML models (.pkl files)
-        model_files = {
-            'svm': 'svm_model.pkl',
-            'softmax': 'softmax_model.pkl', 
-            'naive_bayes': 'naive_bayes_model.pkl',
-            'decision_tree': 'decision_tree_model.pkl'
+        # Define paths for ALL models (we'll try loading all of them)
+        self.model_paths = {
+            'svm': 'models/trained/svm_classifier.pkl',
+            'softmax': 'models/trained/softmax_classifier.pkl', 
+            'naive_bayes': 'models/trained/naive_bayes_classifier.pkl',
+            'decision_tree': 'models/tuned/tuned_decision_tree.pkl',
+            'neural_network': 'models/tuned/tuned_neural_network.h5'
         }
         
-        for model_name, filename in model_files.items():
-            filepath = os.path.join(self.models_dir, filename)
-            if os.path.exists(filepath):
-                with open(filepath, 'rb') as f:
-                    self.models[model_name] = pickle.load(f)
-                print(f"✅ Loaded {model_name} model")
-            else:
-                print(f"❌ {filename} not found")
+    def load_models(self):
+        """Load all five models with enhanced error handling"""
+        print("🔄 Attempting to load ALL FIVE models...")
+        print("📁 Trying different loading methods for pickle files")
         
-        # Load neural network model (.h5 file)
-        nn_path = os.path.join(self.models_dir, 'neural_network_model.h5')
-        if os.path.exists(nn_path):
-            self.models['neural_network'] = keras.models.load_model(nn_path)
-            print("✅ Loaded neural network model")
-        else:
-            print("❌ neural_network_model.h5 not found")
-            
-        # Load scaler if exists
-        scaler_path = os.path.join(self.models_dir, 'scaler.pkl')
+        # Try to load all models with multiple approaches
+        for model_name, filepath in self.model_paths.items():
+            if os.path.exists(filepath):
+                print(f"\n🔍 Attempting to load {model_name} from {filepath}")
+                
+                if model_name == 'neural_network':
+                    # Load Keras model
+                    try:
+                        self.models[model_name] = keras.models.load_model(filepath)
+                        print(f"✅ Successfully loaded {model_name}")
+                    except Exception as e:
+                        print(f"❌ Keras loading failed: {e}")
+                        
+                else:
+                    # Try multiple pickle loading methods for traditional ML models
+                    loading_success = False
+                    
+                    # Method 1: Standard pickle load
+                    try:
+                        with open(filepath, 'rb') as f:
+                            self.models[model_name] = pickle.load(f)
+                        print(f"✅ Successfully loaded {model_name} (standard pickle)")
+                        loading_success = True
+                    except Exception as e:
+                        print(f"❌ Standard pickle failed: {e}")
+                    
+                    # Method 2: Try with different encoding if standard fails
+                    if not loading_success:
+                        try:
+                            with open(filepath, 'rb') as f:
+                                self.models[model_name] = pickle.load(f, encoding='latin1')
+                            print(f"✅ Successfully loaded {model_name} (latin1 encoding)")
+                            loading_success = True
+                        except Exception as e:
+                            print(f"❌ Latin1 encoding failed: {e}")
+                    
+                    # Method 3: Try with joblib if pickle fails completely
+                    if not loading_success:
+                        try:
+                            import joblib
+                            self.models[model_name] = joblib.load(filepath)
+                            print(f"✅ Successfully loaded {model_name} (joblib)")
+                            loading_success = True
+                        except Exception as e:
+                            print(f"❌ Joblib loading failed: {e}")
+                    
+                    if not loading_success:
+                        print(f"💔 All loading methods failed for {model_name}")
+                        
+            else:
+                print(f"❌ {filepath} not found")
+        
+        # Try to load scaler with multiple methods
+        print(f"\n🔍 Attempting to load scaler...")
+        scaler_path = 'models/trained/scaler.pkl'
         if os.path.exists(scaler_path):
-            with open(scaler_path, 'rb') as f:
-                self.scaler = pickle.load(f)
-            print("✅ Loaded data scaler")
+            try:
+                with open(scaler_path, 'rb') as f:
+                    self.scaler = pickle.load(f)
+                print(f"✅ Loaded scaler from {scaler_path}")
+            except Exception as e:
+                try:
+                    with open(scaler_path, 'rb') as f:
+                        self.scaler = pickle.load(f, encoding='latin1')
+                    print(f"✅ Loaded scaler (latin1 encoding)")
+                except Exception as e2:
+                    print(f"⚠️ Scaler loading failed: {e2} - will create new one")
         else:
             print("⚠️ Scaler not found - will create new one if needed")
             
-        print(f"Total models loaded: {len(self.models)}")
+        print(f"\n🎯 LOADING SUMMARY:")
+        print(f"✅ Successfully loaded: {len(self.models)}/5 models")
+        for model_name in self.models.keys():
+            print(f"  ✅ {model_name}")
+        
+        if len(self.models) < 5:
+            missing = set(self.model_paths.keys()) - set(self.models.keys())
+            print(f"❌ Failed to load: {missing}")
+        
         return self.models
     
     def predict_individual(self, X_test):
@@ -79,24 +129,30 @@ class EnsemblePredictor:
         """
         predictions = {}
         
-        # Prepare data for traditional ML models (may need scaling)
-        X_scaled = X_test
-        if self.scaler:
-            X_scaled = self.scaler.transform(X_test)
+        # Create scaler if not available
+        if self.scaler is None:
+            self.scaler = StandardScaler()
+            self.scaler.fit(X_test)
+            print("Created new scaler from test data")
+        
+        X_scaled = self.scaler.transform(X_test)
         
         for model_name, model in self.models.items():
             print(f"Getting predictions from {model_name}...")
             
-            if model_name == 'neural_network':
-                # Neural network expects original data format
-                pred_proba = model.predict(X_test, verbose=0)
-                predictions[model_name] = np.argmax(pred_proba, axis=1)
-            else:
-                # Traditional ML models
-                try:
+            try:
+                if model_name == 'neural_network':
+                    # Neural network expects scaled data
+                    pred_proba = model.predict(X_scaled, verbose=0)
+                    predictions[model_name] = np.argmax(pred_proba, axis=1)
+                elif model_name == 'decision_tree':
+                    # Decision tree uses original data
+                    predictions[model_name] = model.predict(X_test)
+                else:
+                    # Other models use scaled data
                     predictions[model_name] = model.predict(X_scaled)
-                except Exception as e:
-                    print(f"Error with {model_name}: {e}")
+            except Exception as e:
+                print(f"❌ Error with {model_name}: {e}")
                     
         return predictions
     
@@ -223,41 +279,60 @@ class EnsemblePredictor:
 
 def main():
     """Main execution function"""
-    print("🚀 Starting Ensemble Evaluation...")
+    print("🚀 Starting FULL 5-Model Ensemble Evaluation...")
+    print("� Attempting to load ALL models with enhanced methods")
     
     # Initialize ensemble predictor
     ensemble = EnsemblePredictor()
     
-    # Load all trained models
+    # Load available working models
     models = ensemble.load_models()
     
     if not models:
-        print("❌ No models found! Please download your trained models first.")
+        print("❌ No models loaded at all!")
+        print("💡 Check file paths and model formats")
         return
+    
+    if len(models) == 5:
+        print("🎉 SUCCESS! All 5 models loaded successfully!")
+    else:
+        print(f"⚠️ Partial success: {len(models)}/5 models loaded")
+        print("🔄 Proceeding with available models...")
     
     # Load test data
     print("\n📊 Loading test data...")
-    data = np.load('data/processed/preprocessed_data.npz')
-    X = data['X']
-    y = data['y']
+    try:
+        data = np.load('data/processed/preprocessed_data.npz')
+        X = data['X']
+        y = data['y']
+        
+        # Use same split as training for consistency
+        from sklearn.model_selection import train_test_split
+        _, X_test, _, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+        
+        print(f"Test data shape: {X_test.shape}")
+        print(f"Test labels shape: {y_test.shape}")
+        
+    except FileNotFoundError:
+        print("❌ preprocessed_data.npz not found!")
+        print("💡 Run data preprocessing first")
+        return
     
-    # Use a portion for testing (since you already have train/test split from Colab)
-    from sklearn.model_selection import train_test_split
-    _, X_test, _, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
-    
-    print(f"Test data shape: {X_test.shape}")
-    print(f"Test labels shape: {y_test.shape}")
-    
-    # Evaluate all models
-    print("\n🔍 Evaluating models...")
+    # Evaluate available models
+    print("\n🔍 Evaluating available models...")
     results = ensemble.evaluate_models(X_test, y_test)
+    
+    if not results:
+        print("❌ No evaluation results obtained!")
+        return
     
     # Plot comparison
     print("\n📈 Generating comparison plots...")
     ensemble.plot_comparison(results)
     
-    # Generate confusion matrix for ensemble
-    ensemble.generate_confusion_matrix(y_test, results['ensemble']['predictions'], 'Ensemble')
+    # Generate confusion matrix for ensemble if available
+    if 'ensemble' in results:
+        ensemble.generate_confusion_matrix(y_test, results['ensemble']['predictions'], 'Available Models Ensemble')
     
     # Print detailed results
     print("\n📋 Detailed Results:")
@@ -265,7 +340,15 @@ def main():
     for model_name, result in results.items():
         print(f"{model_name.upper()}: {result['accuracy']:.4f}")
     
-    print("✅ Ensemble evaluation complete!")
+    print(f"\n✅ Ensemble evaluation complete!")
+    print(f"📊 {len(models)}/5 models successfully loaded and evaluated")
+    
+    if len(models) == 5:
+        print("🎉 FULL ENSEMBLE ACHIEVED! All models working together!")
+        print("🚀 Ready for optimal Kaggle submission!")
+    else:
+        print("⚠️ Partial ensemble - some models couldn't be loaded")
+        print("💡 Consider retraining missing models for full performance")
 
 if __name__ == "__main__":
     main()

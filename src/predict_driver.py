@@ -152,9 +152,9 @@ class DriverPredictor:
         
         return self.predict_batch(image_paths)
     
-    def create_submission_file(self, test_directory, output_file="submission.csv"):
+    def create_submission_file(self, test_directory="data/state-farm-distracted-driver-detection/imgs/test", output_file="final_submission.csv"):
         """
-        Create Kaggle submission file
+        Create Kaggle submission file using final ensemble
         
         Args:
             test_directory (str): Directory containing test images
@@ -162,8 +162,13 @@ class DriverPredictor:
         """
         import pandas as pd
         
+        print("🏆 Creating Final Kaggle Submission...")
+        print("="*50)
+        
         # Get predictions for test images
         results = self.predict_from_directory(test_directory)
+        
+        print(f"Processed {len(results)} test images")
         
         # Format for Kaggle submission
         submission_data = []
@@ -172,7 +177,7 @@ class DriverPredictor:
             img_name = os.path.basename(result['image_path'])
             pred_class = result['ensemble_prediction']
             
-            # Create probability distribution (one-hot encoded)
+            # Create probability distribution (one-hot encoded for competition format)
             probs = [0.0] * 10
             probs[pred_class] = 1.0
             
@@ -183,9 +188,17 @@ class DriverPredictor:
         columns = ['img'] + [f'c{i}' for i in range(10)]
         submission_df = pd.DataFrame(submission_data, columns=columns)
         
+        # Sort by image name for consistency
+        submission_df = submission_df.sort_values('img').reset_index(drop=True)
+        
         # Save to CSV
         submission_df.to_csv(output_file, index=False)
-        print(f"Submission file saved: {output_file}")
+        print(f"✅ Submission file saved: {output_file}")
+        print(f"📊 Total predictions: {len(submission_df)}")
+        
+        # Display sample predictions
+        print("\nSample predictions:")
+        print(submission_df.head())
         
         return submission_df
 
