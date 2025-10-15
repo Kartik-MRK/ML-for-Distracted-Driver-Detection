@@ -6,6 +6,7 @@ import numpy as np
 import time
 import pickle
 from pathlib import Path
+from tqdm import tqdm
 
 # Scikit-learn imports
 from sklearn.model_selection import RandomizedSearchCV, StratifiedKFold, train_test_split
@@ -64,9 +65,9 @@ def tune_local_softmax():
     # --- 4. Tune Softmax ---
     print("\n🔧 Tuning Softmax hyperparameters...")
     param_grid = {
-        'C': [0.01, 0.1, 1, 10],
-        'solver': ['liblinear', 'saga'],
-        'penalty': ['l1', 'l2']  # Added L1 penalty for feature selection
+        'C': [0.1, 1, 10],
+        'solver': ['liblinear'],
+        'penalty': ['l2']  # Added L1 penalty for feature selection
     }
     
     print(f"Parameter grid: {param_grid}")
@@ -74,9 +75,22 @@ def tune_local_softmax():
     print(f"Total parameter combinations: {total_combinations}")
     print("Using RandomizedSearchCV with 20 iterations for efficiency")
     
-    lr = LogisticRegression(random_state=42, max_iter=1000, multi_class='ovr')
-    random_search = RandomizedSearchCV(
-        lr, param_grid, cv=StratifiedKFold(n_splits=5),
+    # Remove deprecated multi_class parameter - LogisticRegression uses 'ovr' by default for multi-class
+    lr = LogisticRegression(random_state=42, max_iter=1000)
+    
+    # Custom progress bar class for RandomizedSearchCV
+    class ProgressRandomizedSearchCV(RandomizedSearchCV):
+        def _run_search(self, evaluate_candidates):
+            """Add progress bar to RandomizedSearchCV"""
+            with tqdm(total=self.n_iter, desc="Hyperparameter Search", unit="combo") as pbar:
+                def evaluate_candidates_with_progress(candidates):
+                    results = evaluate_candidates(candidates)
+                    pbar.update(len(candidates))
+                    return results
+                super()._run_search(evaluate_candidates_with_progress)
+    
+    random_search = ProgressRandomizedSearchCV(
+        lr, param_grid, cv=StratifiedKFold(n_splits=3),
         n_iter=20, scoring='accuracy', n_jobs=4, verbose=2, random_state=42
     )
     
